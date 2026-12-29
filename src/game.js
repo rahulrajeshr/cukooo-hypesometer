@@ -3,6 +3,7 @@ import { InputHandler } from './input.js';
 import { Player } from './player.js';
 import { AtticEnvironment } from './attic.js';
 import { Pendulum } from './pendulum.js';
+import { Hypsometer } from './hypsometer.js';
 
 export class Game {
   constructor(canvas, { onEscape } = {}) {
@@ -22,6 +23,7 @@ export class Game {
     this.settings = { ...CONFIG.DEFAULT_SETTINGS };
     this.input = new InputHandler();
     this.attic = new AtticEnvironment(this.bounds.width, this.bounds.height, this.bounds.groundY);
+    this.hypsometer = new Hypsometer(this.bounds.groundY);
     this.player = new Player(this.bounds.width / 2, this.bounds.groundY);
     this.pendulums = [
       new Pendulum({ pivotX: 240, pivotY: 22, length: 210, bobRadius: 18, maxAngle: 0.72, phase: 0 }),
@@ -86,6 +88,7 @@ export class Game {
   update(dt) {
     this.attic.update(dt);
     this.player.update(dt, this.input, this.bounds, this.attic.platforms);
+    this.hypsometer.update(dt, this.player, this.input);
 
     for (const pendulum of this.pendulums) {
       pendulum.update(dt);
@@ -100,6 +103,7 @@ export class Game {
 
   render() {
     this.attic.draw(this.ctx);
+    this.hypsometer.draw(this.ctx);
     for (const pendulum of this.pendulums) {
       pendulum.draw(this.ctx);
     }
