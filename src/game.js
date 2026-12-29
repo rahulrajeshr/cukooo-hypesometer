@@ -4,6 +4,7 @@ import { Player } from './player.js';
 import { AtticEnvironment } from './attic.js';
 import { Pendulum } from './pendulum.js';
 import { Hypsometer } from './hypsometer.js';
+import { BarometerSystem } from './barometer.js';
 
 export class Game {
   constructor(canvas, { onEscape } = {}) {
@@ -24,6 +25,7 @@ export class Game {
     this.input = new InputHandler();
     this.attic = new AtticEnvironment(this.bounds.width, this.bounds.height, this.bounds.groundY);
     this.hypsometer = new Hypsometer(this.bounds.groundY);
+    this.barometer = new BarometerSystem(this.bounds.groundY);
     this.player = new Player(this.bounds.width / 2, this.bounds.groundY);
     this.pendulums = [
       new Pendulum({ pivotX: 240, pivotY: 22, length: 210, bobRadius: 18, maxAngle: 0.72, phase: 0 }),
@@ -89,6 +91,8 @@ export class Game {
     this.attic.update(dt);
     this.player.update(dt, this.input, this.bounds, this.attic.platforms);
     this.hypsometer.update(dt, this.player, this.input);
+    const calibratedCount = this.hypsometer.nodes.filter((n) => n.calibrated).length;
+    this.barometer.update(dt, calibratedCount, this.player);
 
     for (const pendulum of this.pendulums) {
       pendulum.update(dt);
@@ -103,6 +107,7 @@ export class Game {
 
   render() {
     this.attic.draw(this.ctx);
+    this.barometer.draw(this.ctx);
     this.hypsometer.draw(this.ctx);
     for (const pendulum of this.pendulums) {
       pendulum.draw(this.ctx);
