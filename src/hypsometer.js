@@ -67,6 +67,12 @@ export class Hypsometer {
     return this.nodes.every((n) => n.calibrated);
   }
 
+  getElevationDifference(pixelsPerMeter = 20) {
+    const [nodeA, nodeB] = this.nodes;
+    const diffPx = Math.abs(nodeA.y - nodeB.y);
+    return diffPx / pixelsPerMeter;
+  }
+
   draw(ctx) {
     this._drawPipes(ctx);
     this._drawMachine(ctx);

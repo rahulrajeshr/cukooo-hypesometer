@@ -150,6 +150,7 @@ export class Game {
     }
     this.player.draw(this.ctx);
     this._drawChimeHUD(this.ctx);
+    this._drawElevationHUD(this.ctx);
   }
 
   _drawChimeHUD(ctx) {
@@ -170,5 +171,35 @@ export class Game {
       ctx.textAlign = 'center';
       ctx.fillText(this.feedback.text, this.bounds.width / 2, 96);
     }
+  }
+
+  _drawElevationHUD(ctx) {
+    const pxPerMeter = 20;
+    const playerElev = Math.max(0, (this.bounds.groundY - (this.player.y + this.player.height)) / pxPerMeter);
+    const deltaH = this.hypsometer.getElevationDifference(pxPerMeter);
+    const calibrated = this.hypsometer.isFullyCalibrated();
+
+    const x = this.bounds.width - 205;
+    const y = 88;
+    const w = 190;
+    const h = 46;
+
+    ctx.fillStyle = 'rgba(22, 16, 12, 0.85)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, w, h);
+
+    ctx.fillStyle = '#f4e8c1';
+    ctx.font = 'bold 11px Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Elevation: ${playerElev.toFixed(1)} m`, this.bounds.width - 24, y + 18);
+
+    ctx.fillStyle = calibrated ? '#22c55e' : '#c9b991';
+    ctx.fillText(
+      calibrated ? `Δh (A↔B): ${deltaH.toFixed(1)} m` : 'Δh (A↔B): Pending...',
+      this.bounds.width - 24,
+      y + 36
+    );
   }
 }
