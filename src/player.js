@@ -16,6 +16,7 @@ export class Player {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.invulnTimer = 0;
+    this.animTime = 0;
     this.maxHealth = 3;
     this.health = this.maxHealth;
   }
@@ -73,6 +74,12 @@ export class Player {
     // Clamp horizontally within canvas
     this.x = Math.max(0, Math.min(bounds.width - this.width, this.x));
 
+    if (Math.abs(this.vx) > 10 && this.onGround) {
+      this.animTime += dt * 12;
+    } else {
+      this.animTime = 0;
+    }
+
     this.onGround = false;
 
     // One-way wooden platform collision (only when falling)
@@ -104,18 +111,32 @@ export class Player {
     }
 
     const { x, y, width, height, facing } = this;
+    const bob = this.onGround && Math.abs(this.vx) > 10 ? Math.abs(Math.sin(this.animTime)) * -3 : 0;
+
+    ctx.save();
+    ctx.translate(x, y + bob);
+
+    // Subtle ground contact shadow
+    if (this.onGround) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(width / 2, height - bob, width * 0.45, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Body (clockmaker coat)
     ctx.fillStyle = CONFIG.PLAYER.COLOR;
-    ctx.fillRect(x, y + 12, width, height - 12);
+    ctx.fillRect(0, 12, width, height - 12);
 
     // Head
     ctx.fillStyle = CONFIG.PLAYER.ACCENT_COLOR;
-    ctx.fillRect(x + 4, y, width - 8, 16);
+    ctx.fillRect(4, 0, width - 8, 16);
 
     // Brass goggles / eye indicator showing facing direction
     ctx.fillStyle = '#16100c';
-    const eyeX = facing === 1 ? x + width - 12 : x + 6;
-    ctx.fillRect(eyeX, y + 5, 6, 5);
+    const eyeX = facing === 1 ? width - 12 : 6;
+    ctx.fillRect(eyeX, 5, 6, 5);
+
+    ctx.restore();
   }
 }

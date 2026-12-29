@@ -10,6 +10,7 @@ import { CuckooWeight } from './weights.js';
 import { MovingGear, MovingPlatform } from './obstacles.js';
 import { PuzzleSystem } from './puzzles.js';
 import { MasterClockGuardian } from './boss.js';
+import { ParticleSystem } from './effects.js';
 import { LEVELS } from './levels.js';
 
 export class Game {
@@ -35,6 +36,9 @@ export class Game {
     this.hypsometer = new Hypsometer(this.bounds.groundY);
     this.barometer = new BarometerSystem(this.bounds.groundY);
     this.sound = new SoundEngine();
+    this.particles = new ParticleSystem(this.bounds.width, this.bounds.height);
+    this.shakeTimer = 0;
+    this.fadeAlpha = 0;
     this.levelIndex = 0;
     this.loadLevel(0);
 
@@ -79,6 +83,7 @@ export class Game {
     this.movingGears = (this.level.movingGears ?? []).map((cfg) => new MovingGear(cfg));
     this.puzzle = new PuzzleSystem(this.level.puzzle);
     this.boss = new MasterClockGuardian(this.level.boss);
+    this.fadeAlpha = 0.85;
   }
 
   applySettings(settings) {
@@ -88,6 +93,12 @@ export class Game {
 
   _onPlayerDamaged() {
     this.sound.playSyncFail();
+    this.shakeTimer = 0.25;
+    this.particles.emit(this.player.x + this.player.width / 2, this.player.y + this.player.height / 2, {
+      count: 14,
+      color: '#ef4444',
+      speed: 140,
+    });
     this.feedback = { text: 'OUCH! -1 HEALTH', color: '#ef4444', timer: 1.0 };
     if (this.player.health <= 0) {
       this.pause();
@@ -149,6 +160,9 @@ export class Game {
 
   update(dt) {
     this.attic.update(dt);
+    this.particles.update(dt);
+    if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+    if (this.fadeAlpha > 0) this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 1.4);
 
     for (const mp of this.movingPlatforms) {
       mp.update(dt);
@@ -290,6 +304,12 @@ export class Game {
   }
 
   render() {
+    this.ctx.save();
+    if (this.shakeTimer > 0) {
+      const mag = this.shakeTimer * 18;
+      this.ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
     this.attic.draw(this.ctx);
     for (const mp of this.movingPlatforms) {
       mp.draw(this.ctx);
@@ -309,6 +329,14 @@ export class Game {
     }
     this.boss.draw(this.ctx);
     this.player.draw(this.ctx);
+    this.particles.draw(this.ctx);
+    this.ctx.restore();
+
+    if (this.fadeAlpha > 0) {
+      this.ctx.fillStyle = `rgba(22, 16, 12, ${this.fadeAlpha})`;
+      this.ctx.fillRect(0, 0, this.bounds.width, this.bounds.height);
+    }
+
     this._drawHealthHUD(this.ctx);
     this._drawChimeHUD(this.ctx);
     this._drawElevationHUD(this.ctx);
