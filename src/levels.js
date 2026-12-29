@@ -100,4 +100,42 @@ export const LEVEL_3 = {
   hint: 'Pull Switches 3→1→2→4 [E], Calibrate Nodes A & B, Sync 6 Chimes [C]',
 };
 
-export const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3];
+export const LEVEL_4 = {
+  id: 4,
+  name: 'Final Boss: Master Clock Guardian',
+  syncTarget: 4,
+  syncWindow: 0.16,
+  pressure: { safeLimit: 62, targetMin: 46, targetMax: 58, riseRate: 1.0, surgeAmount: 20 },
+  pendulums: [
+    { pivotX: 210, pivotY: 22, length: 195, bobRadius: 18, maxAngle: 0.72, phase: 0, gravity: 1000 },
+    { pivotX: 590, pivotY: 22, length: 210, bobRadius: 18, maxAngle: 0.72, phase: Math.PI / 2, gravity: 1000 },
+  ],
+  weights: [
+    { x: 95, minY: 120, maxY: 470, speed: 2.0, phase: 0 },
+    { x: 705, minY: 120, maxY: 470, speed: 2.0, phase: Math.PI },
+  ],
+  movingPlatforms: [
+    { startX: 220, startY: 536 - 140, endX: 330, endY: 536 - 140, width: 90, height: 16, speed: 1.5 },
+    { startX: 430, startY: 536 - 180, endX: 430, endY: 536 - 300, width: 90, height: 16, speed: 1.3 },
+  ],
+  movingGears: [
+    { startX: 220, startY: 536 - 255, endX: 560, endY: 536 - 255, radius: 19, teeth: 10, speed: 1.4, spinSpeed: 3.8 },
+  ],
+  boss: {
+    x: 400,
+    y: 135,
+    seals: [
+      { id: 'I', x: 635, y: 536 - 85 - 24 },
+      { id: 'II', x: 195, y: 536 - 215 - 24 },
+      { id: 'III', x: 400, y: 536 - 290 - 24 },
+    ],
+  },
+  checkpoints: [
+    { x: 180, y: 536 - 215, reached: false },
+    { x: 395, y: 536 - 290, reached: false },
+  ],
+  exit: { x: 85, y: 536 - 340 - 48, width: 34, height: 48 },
+  hint: 'Disengage Seals I→II→III [E], Calibrate Nodes A & B, Sync 4 Chimes [C]',
+};
+
+export const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3, LEVEL_4];

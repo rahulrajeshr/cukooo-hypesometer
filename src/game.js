@@ -9,6 +9,7 @@ import { SoundEngine } from './audio.js';
 import { CuckooWeight } from './weights.js';
 import { MovingGear, MovingPlatform } from './obstacles.js';
 import { PuzzleSystem } from './puzzles.js';
+import { MasterClockGuardian } from './boss.js';
 import { LEVELS } from './levels.js';
 
 export class Game {
@@ -77,6 +78,7 @@ export class Game {
     this.movingPlatforms = (this.level.movingPlatforms ?? []).map((cfg) => new MovingPlatform(cfg));
     this.movingGears = (this.level.movingGears ?? []).map((cfg) => new MovingGear(cfg));
     this.puzzle = new PuzzleSystem(this.level.puzzle);
+    this.boss = new MasterClockGuardian(this.level.boss);
   }
 
   applySettings(settings) {
@@ -196,6 +198,14 @@ export class Game {
       }
     }
 
+    this.boss.update(dt, this.player, this.input, this.sound);
+    const bossHitX = this.boss.checkCollision(this.player);
+    if (bossHitX !== null) {
+      const playerCenterX = this.player.x + this.player.width / 2;
+      const knockback = playerCenterX >= bossHitX ? 240 : -240;
+      if (this.player.hit(knockback)) this._onPlayerDamaged();
+    }
+
     // Chime synchronization check ([C] key)
     if (this.chimeCooldown > 0) {
       this.chimeCooldown = Math.max(0, this.chimeCooldown - dt);
@@ -219,7 +229,7 @@ export class Game {
       }
     }
 
-    if (!this.objectivesDone && this.hypsometer.isFullyCalibrated() && this.syncScore >= this.level.syncTarget) {
+    if (!this.objectivesDone && this.hypsometer.isFullyCalibrated() && this.syncScore >= this.level.syncTarget && this.boss.defeated) {
       this.objectivesDone = true;
       this.sound.playSyncSuccess();
       this.feedback = { text: 'EXIT UNLOCKED! REACH THE TOP-LEFT DOOR', color: '#f0c97d', timer: 3.0 };
@@ -283,6 +293,7 @@ export class Game {
     for (const gear of this.movingGears) {
       gear.draw(this.ctx);
     }
+    this.boss.draw(this.ctx);
     this.player.draw(this.ctx);
     this._drawHealthHUD(this.ctx);
     this._drawChimeHUD(this.ctx);
