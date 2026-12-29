@@ -12,11 +12,12 @@ import { PuzzleSystem } from './puzzles.js';
 import { LEVELS } from './levels.js';
 
 export class Game {
-  constructor(canvas, { onEscape, onVictory } = {}) {
+  constructor(canvas, { onEscape, onVictory, onGameOver } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.onEscape = onEscape;
     this.onVictory = onVictory;
+    this.onGameOver = onGameOver;
 
     this.canvas.width = CONFIG.CANVAS_WIDTH;
     this.canvas.height = CONFIG.CANVAS_HEIGHT;
@@ -83,13 +84,28 @@ export class Game {
     this.sound.applySettings(this.settings);
   }
 
-  recoverAtCheckpoint() {
+  _onPlayerDamaged() {
+    this.sound.playSyncFail();
+    this.feedback = { text: 'OUCH! -1 HEALTH', color: '#ef4444', timer: 1.0 };
+    if (this.player.health <= 0) {
+      this.pause();
+      this.onGameOver?.({
+        levelName: this.level.name,
+        syncScore: this.syncScore,
+      });
+    }
+  }
+
+  recoverAtCheckpoint(restoreHealth = false) {
     this.player.x = this.spawnPoint.x;
     this.player.y = this.spawnPoint.y;
     this.player.vx = 0;
     this.player.vy = 0;
     this.player.onGround = true;
-    this.player.invulnTimer = 0.6;
+    this.player.invulnTimer = 0.8;
+    if (restoreHealth) {
+      this.player.health = this.player.maxHealth;
+    }
     this.feedback = { text: 'RECOVERED AT CHECKPOINT', color: '#38bdf8', timer: 1.1 };
   }
 
@@ -158,7 +174,7 @@ export class Game {
         const bob = pendulum.getBobPosition();
         const playerCenterX = this.player.x + this.player.width / 2;
         const knockback = playerCenterX >= bob.x ? 220 : -220;
-        this.player.hit(knockback);
+        if (this.player.hit(knockback)) this._onPlayerDamaged();
       }
     }
 
@@ -167,7 +183,7 @@ export class Game {
       if (weight.checkCollision(this.player)) {
         const playerCenterX = this.player.x + this.player.width / 2;
         const knockback = playerCenterX >= weight.x ? 200 : -200;
-        this.player.hit(knockback);
+        if (this.player.hit(knockback)) this._onPlayerDamaged();
       }
     }
 
@@ -176,7 +192,7 @@ export class Game {
       if (gear.checkCollision(this.player)) {
         const playerCenterX = this.player.x + this.player.width / 2;
         const knockback = playerCenterX >= gear.x ? 220 : -220;
-        this.player.hit(knockback);
+        if (this.player.hit(knockback)) this._onPlayerDamaged();
       }
     }
 
@@ -268,9 +284,29 @@ export class Game {
       gear.draw(this.ctx);
     }
     this.player.draw(this.ctx);
+    this._drawHealthHUD(this.ctx);
     this._drawChimeHUD(this.ctx);
     this._drawElevationHUD(this.ctx);
     this._drawLevelHUD(this.ctx);
+  }
+
+  _drawHealthHUD(ctx) {
+    const x = 16;
+    const y = 108;
+    ctx.fillStyle = 'rgba(22, 16, 12, 0.85)';
+    ctx.fillRect(x, y, 120, 28);
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x, y, 120, 28);
+
+    ctx.font = 'bold 14px Georgia, serif';
+    ctx.textAlign = 'left';
+    let hearts = '';
+    for (let i = 0; i < this.player.maxHealth; i++) {
+      hearts += i < this.player.health ? '♥ ' : '♡ ';
+    }
+    ctx.fillStyle = '#ef4444';
+    ctx.fillText(`HP: ${hearts.trim()}`, x + 10, y + 19);
   }
 
   _drawChimeHUD(ctx) {

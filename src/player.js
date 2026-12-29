@@ -16,11 +16,14 @@ export class Player {
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
     this.invulnTimer = 0;
+    this.maxHealth = 3;
+    this.health = this.maxHealth;
   }
 
   hit(knockbackX = 0) {
     if (this.invulnTimer > 0) return false;
     this.invulnTimer = 1.0;
+    this.health = Math.max(0, this.health - 1);
     this.vy = -260;
     this.vx = knockbackX;
     this.onGround = false;

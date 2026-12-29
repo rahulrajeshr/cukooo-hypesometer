@@ -7,6 +7,7 @@ let menu;
 const game = new Game(canvas, {
   onEscape: () => menu.showMainMenu(),
   onVictory: (stats) => menu.showVictory(stats),
+  onGameOver: (stats) => menu.showGameOver(stats),
 });
 
 menu = new MenuManager({
@@ -16,6 +17,14 @@ menu = new MenuManager({
   },
   onNextLevel: () => {
     game.loadLevel(game.levelIndex + 1);
+    game.start();
+  },
+  onRestart: () => {
+    game.loadLevel(game.levelIndex);
+    game.start();
+  },
+  onRecoverCheckpoint: () => {
+    game.recoverAtCheckpoint(true);
     game.start();
   },
   onPause: () => game.pause(),

@@ -1,9 +1,11 @@
 import { CONFIG } from './config.js';
 
 export class MenuManager {
-  constructor({ onPlay, onNextLevel, onPause, onSettingsChange }) {
+  constructor({ onPlay, onNextLevel, onRestart, onRecoverCheckpoint, onPause, onSettingsChange }) {
     this.onPlay = onPlay;
     this.onNextLevel = onNextLevel;
+    this.onRestart = onRestart;
+    this.onRecoverCheckpoint = onRecoverCheckpoint;
     this.onPause = onPause;
     this.onSettingsChange = onSettingsChange;
 
@@ -17,6 +19,8 @@ export class MenuManager {
     this.victoryPanel = document.getElementById('victory-panel');
     this.victoryStats = document.getElementById('victory-stats');
     this.nextLevelBtn = document.getElementById('btn-next-level');
+    this.gameOverPanel = document.getElementById('gameover-panel');
+    this.gameOverStats = document.getElementById('gameover-stats');
 
     this.soundInput = document.getElementById('setting-sound');
     this.volumeInput = document.getElementById('setting-volume');
@@ -67,6 +71,20 @@ export class MenuManager {
       this.showMainMenu();
     });
 
+    document.getElementById('btn-retry-level').addEventListener('click', () => {
+      this.hideOverlay();
+      this.onRestart?.();
+    });
+
+    document.getElementById('btn-retry-checkpoint').addEventListener('click', () => {
+      this.hideOverlay();
+      this.onRecoverCheckpoint?.();
+    });
+
+    document.getElementById('btn-gameover-menu').addEventListener('click', () => {
+      this.showMainMenu();
+    });
+
     const emitSettings = () => {
       this.settings = {
         soundEnabled: this.soundInput.checked,
@@ -88,6 +106,7 @@ export class MenuManager {
     this.settingsPanel.classList.add('hidden');
     this.instructionsPanel.classList.add('hidden');
     this.victoryPanel.classList.add('hidden');
+    this.gameOverPanel.classList.add('hidden');
     targetPanel.classList.remove('hidden');
   }
 
@@ -95,6 +114,11 @@ export class MenuManager {
     this.victoryStats.textContent = `Chime Syncs: ${stats.syncScore}  •  Elevation Δh: ${stats.deltaH.toFixed(1)} m`;
     this.nextLevelBtn.classList.toggle('hidden', !stats.hasNextLevel);
     this.showPanel(this.victoryPanel);
+  }
+
+  showGameOver(stats) {
+    this.gameOverStats.textContent = `Stopped on ${stats.levelName}  •  Syncs: ${stats.syncScore}`;
+    this.showPanel(this.gameOverPanel);
   }
 
   showMainMenu() {
