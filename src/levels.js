@@ -61,16 +61,18 @@ export const LEVEL_2 = {
 export const LEVEL_3 = {
   id: 3,
   name: 'Level 3: Grand Clocktower',
-  syncTarget: 5,
-  syncWindow: 0.16,
-  pressure: { safeLimit: 65, targetMin: 46, targetMax: 58, riseRate: 1.0, surgeAmount: 18 },
+  syncTarget: 6,
+  syncWindow: 0.15,
+  pressure: { safeLimit: 62, targetMin: 46, targetMax: 56, riseRate: 1.1, surgeAmount: 22 },
   pendulums: [
     { pivotX: 210, pivotY: 22, length: 205, bobRadius: 19, maxAngle: 0.78, phase: 0, gravity: 1050 },
+    { pivotX: 400, pivotY: 22, length: 165, bobRadius: 16, maxAngle: 0.65, phase: Math.PI / 2, gravity: 1150 },
     { pivotX: 590, pivotY: 22, length: 225, bobRadius: 19, maxAngle: 0.74, phase: Math.PI / 3, gravity: 1050 },
   ],
   weights: [
-    { x: 95, minY: 120, maxY: 470, speed: 2.0, phase: 0 },
-    { x: 705, minY: 120, maxY: 470, speed: 2.0, phase: Math.PI },
+    { x: 95, minY: 120, maxY: 470, speed: 2.1, phase: 0 },
+    { x: 270, minY: 180, maxY: 470, speed: 1.9, phase: Math.PI / 2 },
+    { x: 705, minY: 120, maxY: 470, speed: 2.1, phase: Math.PI },
   ],
   movingPlatforms: [
     { startX: 220, startY: 536 - 130, endX: 330, endY: 536 - 130, width: 90, height: 16, speed: 1.5 },
@@ -81,11 +83,12 @@ export const LEVEL_3 = {
     { startX: 560, startY: 536 - 125, endX: 260, endY: 536 - 125, radius: 18, teeth: 10, speed: 1.4, spinSpeed: -3.8 },
   ],
   puzzle: {
-    sequence: ['3', '1', '2'],
+    sequence: ['3', '1', '2', '4'],
     switches: [
       { id: '1', x: 630, y: 536 - 85 - 16 },
       { id: '2', x: 600, y: 536 - 215 - 16 },
       { id: '3', x: 395, y: 536 - 290 - 16 },
+      { id: '4', x: 110, y: 536 - 80 - 16 },
     ],
     lockedDoor: { x: 132, y: 536 - 340 - 52, width: 16, height: 52 },
   },
@@ -94,7 +97,7 @@ export const LEVEL_3 = {
     { x: 395, y: 536 - 290, reached: false },
   ],
   exit: { x: 85, y: 536 - 340 - 48, width: 34, height: 48 },
-  hint: 'Pull Switches 3→1→2 [E], Calibrate Nodes A & B, Sync 5 Chimes [C]',
+  hint: 'Pull Switches 3→1→2→4 [E], Calibrate Nodes A & B, Sync 6 Chimes [C]',
 };
 
 export const LEVELS = [LEVEL_1, LEVEL_2, LEVEL_3];
