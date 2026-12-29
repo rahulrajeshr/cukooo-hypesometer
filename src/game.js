@@ -7,6 +7,7 @@ import { Hypsometer } from './hypsometer.js';
 import { BarometerSystem } from './barometer.js';
 import { SoundEngine } from './audio.js';
 import { CuckooWeight } from './weights.js';
+import { LEVEL_1 } from './levels.js';
 
 export class Game {
   constructor(canvas, { onEscape } = {}) {
@@ -34,14 +35,10 @@ export class Game {
     this.syncScore = 0;
     this.chimeCooldown = 0;
     this.feedback = { text: '', color: '#f4e8c1', timer: 0 };
-    this.pendulums = [
-      new Pendulum({ pivotX: 240, pivotY: 22, length: 210, bobRadius: 18, maxAngle: 0.72, phase: 0 }),
-      new Pendulum({ pivotX: 560, pivotY: 22, length: 240, bobRadius: 20, maxAngle: 0.65, phase: Math.PI / 2 }),
-    ];
-    this.weights = [
-      new CuckooWeight({ x: 110, minY: 160, maxY: this.bounds.groundY - 60, speed: 1.5, phase: 0 }),
-      new CuckooWeight({ x: 690, minY: 160, maxY: this.bounds.groundY - 60, speed: 1.5, phase: Math.PI }),
-    ];
+    this.level = LEVEL_1;
+    this.levelComplete = false;
+    this.pendulums = this.level.pendulums.map((cfg) => new Pendulum(cfg));
+    this.weights = this.level.weights.map((cfg) => new CuckooWeight(cfg));
 
     this.lastTime = 0;
     this.rafId = null;
@@ -142,7 +139,7 @@ export class Game {
 
     if (this.input.isChimePressed() && this.chimeCooldown === 0) {
       this.chimeCooldown = 0.4;
-      const inSync = this.pendulums.some((p) => Math.abs(p.angle) < 0.22);
+      const inSync = this.pendulums.some((p) => Math.abs(p.angle) < 0.28);
       if (inSync) {
         this.syncScore += 1;
         this.sound.playSyncSuccess();
@@ -152,6 +149,12 @@ export class Game {
         this.sound.playSyncFail();
         this.feedback = { text: 'OUT OF SYNC!', color: '#ef4444', timer: 1.2 };
       }
+    }
+
+    if (!this.levelComplete && this.hypsometer.isFullyCalibrated() && this.syncScore >= this.level.syncTarget) {
+      this.levelComplete = true;
+      this.sound.playSyncSuccess();
+      this.feedback = { text: 'LEVEL 1 COMPLETE!', color: '#f0c97d', timer: 4.0 };
     }
   }
 
@@ -168,6 +171,7 @@ export class Game {
     this.player.draw(this.ctx);
     this._drawChimeHUD(this.ctx);
     this._drawElevationHUD(this.ctx);
+    this._drawLevelHUD(this.ctx);
   }
 
   _drawChimeHUD(ctx) {
@@ -218,5 +222,23 @@ export class Game {
       this.bounds.width - 24,
       y + 36
     );
+  }
+
+  _drawLevelHUD(ctx) {
+    const nodesDone = this.hypsometer.nodes.filter((n) => n.calibrated).length;
+    const text = this.levelComplete
+      ? `${this.level.name} — COMPLETE!`
+      : `${this.level.name}  |  Nodes: ${nodesDone}/2  •  Syncs: ${this.syncScore}/${this.level.syncTarget}`;
+
+    ctx.fillStyle = 'rgba(22, 16, 12, 0.85)';
+    ctx.fillRect(16, this.bounds.height - 42, this.bounds.width - 32, 28);
+    ctx.strokeStyle = this.levelComplete ? '#22c55e' : '#d4a359';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(16, this.bounds.height - 42, this.bounds.width - 32, 28);
+
+    ctx.fillStyle = this.levelComplete ? '#22c55e' : '#f4e8c1';
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, this.bounds.width / 2, this.bounds.height - 24);
   }
 }
