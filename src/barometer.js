@@ -13,13 +13,15 @@ export class BarometerSystem {
     this.ventMessageTimer = 0;
 
     this.tubes = [
-      { x: 325, y: groundY - 120, width: 22, height: 120, label: 'BARO-I' },
-      { x: 453, y: groundY - 120, width: 22, height: 120, label: 'BARO-II' },
+      { x: 318, y: groundY - 120, width: 20, height: 120, label: 'I', pressure: 15, phase: 0 },
+      { x: 390, y: groundY - 132, width: 20, height: 132, label: 'II', pressure: 15, phase: 1.4 },
+      { x: 462, y: groundY - 120, width: 20, height: 120, label: 'III', pressure: 15, phase: 2.8 },
     ];
 
+    this.tubesSynced = true;
     this.bubbles = [];
-    for (let i = 0; i < 18; i++) {
-      this.bubbles.push(this._spawnBubble(i % 2));
+    for (let i = 0; i < 24; i++) {
+      this.bubbles.push(this._spawnBubble(i % this.tubes.length));
     }
   }
 
@@ -63,20 +65,36 @@ export class BarometerSystem {
       this.pressure = Math.max(15, this.pressure);
     }
 
-    // Manual relief valve near the center machine (x: 340..460)
+    // Update individual coupled barometric tubes with slight phase drift
+    for (const tube of this.tubes) {
+      const drift = calibratedCount === 2 ? Math.sin(this.time * 2.1 + tube.phase) * (surgeAmount > 0 ? 14 : 6) : 0;
+      const target = Math.max(10, Math.min(100, this.pressure + drift));
+      tube.pressure += (target - tube.pressure) * Math.min(1, dt * 4);
+    }
+
+    const pressures = this.tubes.map((t) => t.pressure);
+    const spread = Math.max(...pressures) - Math.min(...pressures);
+    this.tubesSynced = spread <= 12;
+
+    // Manual relief / equalizer valve near the center machine (x: 340..460)
     if (player && input && this.ventCooldown === 0 && this.pressure > 35) {
       const px = player.x + player.width / 2;
       const nearMachine = px >= 340 && px <= 460 && player.y + player.height >= this.groundY - 90;
       if (nearMachine && input.isInteractPressed()) {
         const inSweetSpot = this.pressure >= this.targetMin && this.pressure <= this.targetMax;
-        if (inSweetSpot) {
-          this.pressure = Math.max(20, this.pressure - 30);
-          this.ventMessage = 'PERFECT VENT!';
+        if (inSweetSpot && this.tubesSynced) {
+          this.pressure = Math.max(20, this.pressure - 32);
+          for (const tube of this.tubes) tube.pressure = this.pressure;
+          this.ventMessage = 'PERFECT TUBE SYNC!';
+        } else if (inSweetSpot) {
+          this.pressure = Math.max(20, this.pressure - 22);
+          for (const tube of this.tubes) tube.pressure = this.pressure;
+          this.ventMessage = 'TUBES EQUALIZED';
         } else {
-          this.pressure = Math.max(20, this.pressure - 15);
+          this.pressure = Math.max(20, this.pressure - 12);
           this.ventMessage = 'MISTIMED VENT';
         }
-        this.ventMessageTimer = 1.1;
+        this.ventMessageTimer = 1.2;
         this.ventCooldown = 0.5;
       }
     }
@@ -120,15 +138,16 @@ export class BarometerSystem {
 
     for (let i = 0; i < this.tubes.length; i++) {
       const tube = this.tubes[i];
+      const tubeRatio = tube.pressure / 100;
 
       // Glass tube background
       ctx.fillStyle = 'rgba(20, 30, 42, 0.75)';
       ctx.fillRect(tube.x, tube.y, tube.width, tube.height);
 
       // Boiling mercury/steam liquid
-      const fillH = Math.max(8, liquidRatio * (tube.height - 8));
+      const fillH = Math.max(8, tubeRatio * (tube.height - 8));
       const fillY = this.groundY - fillH;
-      ctx.fillStyle = this.pressure >= 80 ? '#ef4444' : this.pressure >= 50 ? '#f59e0b' : '#38bdf8';
+      ctx.fillStyle = tube.pressure >= 80 ? '#ef4444' : tube.pressure >= 50 ? '#f59e0b' : '#38bdf8';
       ctx.fillRect(tube.x + 3, fillY, tube.width - 6, fillH - 2);
 
       // Bubbles
