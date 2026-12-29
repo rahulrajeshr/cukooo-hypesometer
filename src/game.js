@@ -2,6 +2,7 @@ import { CONFIG } from './config.js';
 import { InputHandler } from './input.js';
 import { Player } from './player.js';
 import { AtticEnvironment } from './attic.js';
+import { Pendulum } from './pendulum.js';
 
 export class Game {
   constructor(canvas, { onEscape } = {}) {
@@ -22,6 +23,10 @@ export class Game {
     this.input = new InputHandler();
     this.attic = new AtticEnvironment(this.bounds.width, this.bounds.height, this.bounds.groundY);
     this.player = new Player(this.bounds.width / 2, this.bounds.groundY);
+    this.pendulums = [
+      new Pendulum({ pivotX: 240, pivotY: 22, length: 210, bobRadius: 18, maxAngle: 0.72, phase: 0 }),
+      new Pendulum({ pivotX: 560, pivotY: 22, length: 240, bobRadius: 20, maxAngle: 0.65, phase: Math.PI / 2 }),
+    ];
 
     this.lastTime = 0;
     this.rafId = null;
@@ -81,10 +86,23 @@ export class Game {
   update(dt) {
     this.attic.update(dt);
     this.player.update(dt, this.input, this.bounds, this.attic.platforms);
+
+    for (const pendulum of this.pendulums) {
+      pendulum.update(dt);
+      if (pendulum.checkCollision(this.player)) {
+        const bob = pendulum.getBobPosition();
+        const playerCenterX = this.player.x + this.player.width / 2;
+        const knockback = playerCenterX >= bob.x ? 220 : -220;
+        this.player.hit(knockback);
+      }
+    }
   }
 
   render() {
     this.attic.draw(this.ctx);
+    for (const pendulum of this.pendulums) {
+      pendulum.draw(this.ctx);
+    }
     this.player.draw(this.ctx);
   }
 }

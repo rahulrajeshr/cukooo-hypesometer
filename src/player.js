@@ -15,9 +15,23 @@ export class Player {
     this.facing = 1; // 1 = right, -1 = left
     this.coyoteTimer = 0;
     this.jumpBufferTimer = 0;
+    this.invulnTimer = 0;
+  }
+
+  hit(knockbackX = 0) {
+    if (this.invulnTimer > 0) return false;
+    this.invulnTimer = 1.0;
+    this.vy = -260;
+    this.vx = knockbackX;
+    this.onGround = false;
+    return true;
   }
 
   update(dt, input, bounds, platforms = []) {
+    if (this.invulnTimer > 0) {
+      this.invulnTimer = Math.max(0, this.invulnTimer - dt);
+    }
+
     const prevBottom = this.y + this.height;
     const moveX = input.getHorizontalAxis();
     this.vx = moveX * this.speed;
@@ -81,6 +95,11 @@ export class Player {
   }
 
   draw(ctx) {
+    // Blink while invulnerable after a hazard hit
+    if (this.invulnTimer > 0 && Math.floor(this.invulnTimer * 12) % 2 === 0) {
+      return;
+    }
+
     const { x, y, width, height, facing } = this;
 
     // Body (clockmaker coat)
