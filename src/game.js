@@ -34,8 +34,6 @@ export class Game {
     this.settings = { ...CONFIG.DEFAULT_SETTINGS };
     this.input = new InputHandler();
     this.attic = new AtticEnvironment(this.bounds.width, this.bounds.height, this.bounds.groundY);
-    this.hypsometer = new Hypsometer(this.bounds.groundY);
-    this.barometer = new BarometerSystem(this.bounds.groundY);
     this.sound = new SoundEngine();
     this.particles = new ParticleSystem(this.bounds.width, this.bounds.height);
     this.progress = ProgressStorage.load();
@@ -85,6 +83,8 @@ export class Game {
     this.movingGears = (this.level.movingGears ?? []).map((cfg) => new MovingGear(cfg));
     this.puzzle = new PuzzleSystem(this.level.puzzle);
     this.boss = new MasterClockGuardian(this.level.boss);
+    this.particles.particles = [];
+    this.shakeTimer = 0;
     this.fadeAlpha = 0.85;
   }
 
