@@ -13,9 +13,12 @@ export class Player {
     this.jumpForce = CONFIG.PLAYER.JUMP_FORCE;
     this.onGround = true;
     this.facing = 1; // 1 = right, -1 = left
+    this.coyoteTimer = 0;
+    this.jumpBufferTimer = 0;
   }
 
-  update(dt, input, bounds) {
+  update(dt, input, bounds, platforms = []) {
+    const prevBottom = this.y + this.height;
     const moveX = input.getHorizontalAxis();
     this.vx = moveX * this.speed;
 
@@ -23,10 +26,24 @@ export class Player {
       this.facing = moveX;
     }
 
-    // Jump when grounded
-    if (input.isJumpPressed() && this.onGround) {
+    // Coyote time & jump buffering for responsive platforming
+    if (this.onGround) {
+      this.coyoteTimer = 0.08;
+    } else {
+      this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
+    }
+
+    if (input.isJumpPressed()) {
+      this.jumpBufferTimer = 0.08;
+    } else {
+      this.jumpBufferTimer = Math.max(0, this.jumpBufferTimer - dt);
+    }
+
+    if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
       this.vy = -this.jumpForce;
       this.onGround = false;
+      this.coyoteTimer = 0;
+      this.jumpBufferTimer = 0;
     }
 
     // Apply gravity
@@ -38,6 +55,22 @@ export class Player {
 
     // Clamp horizontally within canvas
     this.x = Math.max(0, Math.min(bounds.width - this.width, this.x));
+
+    this.onGround = false;
+
+    // One-way wooden platform collision (only when falling)
+    if (this.vy >= 0) {
+      const newBottom = this.y + this.height;
+      for (const plat of platforms) {
+        const overlapsX = this.x + this.width > plat.x + 2 && this.x < plat.x + plat.width - 2;
+        if (overlapsX && prevBottom <= plat.y + 4 && newBottom >= plat.y) {
+          this.y = plat.y - this.height;
+          this.vy = 0;
+          this.onGround = true;
+          break;
+        }
+      }
+    }
 
     // Floor collision
     if (this.y + this.height >= bounds.groundY) {

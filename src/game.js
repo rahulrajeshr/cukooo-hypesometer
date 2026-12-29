@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import { InputHandler } from './input.js';
 import { Player } from './player.js';
+import { AtticEnvironment } from './attic.js';
 
 export class Game {
   constructor(canvas, { onEscape } = {}) {
@@ -19,6 +20,7 @@ export class Game {
 
     this.settings = { ...CONFIG.DEFAULT_SETTINGS };
     this.input = new InputHandler();
+    this.attic = new AtticEnvironment(this.bounds.width, this.bounds.height, this.bounds.groundY);
     this.player = new Player(this.bounds.width / 2, this.bounds.groundY);
 
     this.lastTime = 0;
@@ -77,22 +79,12 @@ export class Game {
   }
 
   update(dt) {
-    this.player.update(dt, this.input, this.bounds);
+    this.attic.update(dt);
+    this.player.update(dt, this.input, this.bounds, this.attic.platforms);
   }
 
   render() {
-    // Attic background
-    this.ctx.fillStyle = CONFIG.BACKGROUND_COLOR;
-    this.ctx.fillRect(0, 0, this.bounds.width, this.bounds.height);
-
-    // Attic wooden floor
-    this.ctx.fillStyle = CONFIG.GROUND_COLOR;
-    this.ctx.fillRect(0, this.bounds.groundY, this.bounds.width, CONFIG.GROUND_HEIGHT);
-
-    // Brass floor trim
-    this.ctx.fillStyle = CONFIG.GROUND_TRIM_COLOR;
-    this.ctx.fillRect(0, this.bounds.groundY, this.bounds.width, 3);
-
+    this.attic.draw(this.ctx);
     this.player.draw(this.ctx);
   }
 }
