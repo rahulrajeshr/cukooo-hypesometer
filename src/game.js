@@ -3,9 +3,10 @@ import { InputHandler } from './input.js';
 import { Player } from './player.js';
 
 export class Game {
-  constructor(canvas) {
+  constructor(canvas, { onEscape } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
+    this.onEscape = onEscape;
 
     this.canvas.width = CONFIG.CANVAS_WIDTH;
     this.canvas.height = CONFIG.CANVAS_HEIGHT;
@@ -15,6 +16,7 @@ export class Game {
       height: this.canvas.height,
     };
 
+    this.settings = { ...CONFIG.DEFAULT_SETTINGS };
     this.input = new InputHandler();
     this.player = new Player(this.bounds.width / 2, this.bounds.height / 2);
 
@@ -23,6 +25,20 @@ export class Game {
     this.running = false;
 
     this._loop = this._loop.bind(this);
+    this._onKeyDown = (e) => {
+      if (e.code === 'Escape' && this.running) {
+        this.pause();
+        this.onEscape?.();
+      }
+    };
+    window.addEventListener('keydown', this._onKeyDown);
+
+    // Draw initial backdrop
+    this.render();
+  }
+
+  applySettings(settings) {
+    this.settings = { ...settings };
   }
 
   start() {
@@ -32,13 +48,18 @@ export class Game {
     this.rafId = requestAnimationFrame(this._loop);
   }
 
-  stop() {
+  pause() {
     this.running = false;
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+  }
+
+  stop() {
+    this.pause();
     this.input.destroy();
+    window.removeEventListener('keydown', this._onKeyDown);
   }
 
   _loop(timestamp) {

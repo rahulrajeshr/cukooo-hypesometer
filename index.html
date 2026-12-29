@@ -3,12 +3,74 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Cuckoo Hypesometer</title>
+  <title>Cuckoo Hypesometer — Clockmaker's Attic</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="game-container">
-    <canvas id="game-canvas"></canvas>
+    <div class="stage">
+      <canvas id="game-canvas"></canvas>
+
+      <div id="hud" class="hud hidden">
+        <button id="btn-pause" class="btn btn-small" type="button">Menu (Esc)</button>
+      </div>
+
+      <div id="ui-overlay" class="ui-overlay">
+        <!-- Main Menu -->
+        <section id="main-menu" class="panel">
+          <div class="attic-crest" aria-hidden="true">⚙</div>
+          <p class="subtitle">The Clockmaker's Attic</p>
+          <h1 class="title">Cuckoo Hypesometer</h1>
+          <div class="divider"></div>
+          <nav class="menu-actions" aria-label="Main Menu">
+            <button id="btn-play" class="btn btn-primary" type="button">Play</button>
+            <button id="btn-settings" class="btn" type="button">Settings</button>
+            <button id="btn-instructions" class="btn" type="button">Instructions</button>
+          </nav>
+        </section>
+
+        <!-- Settings Panel -->
+        <section id="settings-panel" class="panel hidden">
+          <h2 class="panel-title">Workshop Settings</h2>
+          <div class="divider"></div>
+          <div class="settings-list">
+            <label class="setting-row">
+              <span>Chime &amp; Tick Sound</span>
+              <input id="setting-sound" type="checkbox" checked />
+            </label>
+            <label class="setting-row">
+              <span>Master Volume</span>
+              <input id="setting-volume" type="range" min="0" max="100" value="80" />
+            </label>
+            <label class="setting-row">
+              <span>Pendulum Pace</span>
+              <select id="setting-difficulty">
+                <option value="relaxed">Relaxed</option>
+                <option value="normal" selected>Normal</option>
+                <option value="frantic">Frantic</option>
+              </select>
+            </label>
+          </div>
+          <div class="panel-footer">
+            <button id="btn-settings-back" class="btn" type="button">Back to Attic</button>
+          </div>
+        </section>
+
+        <!-- Instructions Panel -->
+        <section id="instructions-panel" class="panel hidden">
+          <h2 class="panel-title">Clockmaker's Guide</h2>
+          <div class="divider"></div>
+          <ul class="instructions-list">
+            <li><strong>Move:</strong> Use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or <kbd>Arrow Keys</kbd> to navigate the attic floor.</li>
+            <li><strong>Pause / Menu:</strong> Press <kbd>Esc</kbd> at any time to return to the main menu.</li>
+            <li><strong>Goal:</strong> Keep the cuckoo clockwork wound and the hype meter balanced before midnight strikes.</li>
+          </ul>
+          <div class="panel-footer">
+            <button id="btn-instructions-back" class="btn" type="button">Back to Attic</button>
+          </div>
+        </section>
+      </div>
+    </div>
   </main>
   <script type="module" src="src/main.js"></script>
 </body>
