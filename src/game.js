@@ -14,11 +14,12 @@ export class Game {
     this.bounds = {
       width: this.canvas.width,
       height: this.canvas.height,
+      groundY: this.canvas.height - CONFIG.GROUND_HEIGHT,
     };
 
     this.settings = { ...CONFIG.DEFAULT_SETTINGS };
     this.input = new InputHandler();
-    this.player = new Player(this.bounds.width / 2, this.bounds.height / 2);
+    this.player = new Player(this.bounds.width / 2, this.bounds.groundY);
 
     this.lastTime = 0;
     this.rafId = null;
@@ -80,8 +81,17 @@ export class Game {
   }
 
   render() {
+    // Attic background
     this.ctx.fillStyle = CONFIG.BACKGROUND_COLOR;
     this.ctx.fillRect(0, 0, this.bounds.width, this.bounds.height);
+
+    // Attic wooden floor
+    this.ctx.fillStyle = CONFIG.GROUND_COLOR;
+    this.ctx.fillRect(0, this.bounds.groundY, this.bounds.width, CONFIG.GROUND_HEIGHT);
+
+    // Brass floor trim
+    this.ctx.fillStyle = CONFIG.GROUND_TRIM_COLOR;
+    this.ctx.fillRect(0, this.bounds.groundY, this.bounds.width, 3);
 
     this.player.draw(this.ctx);
   }

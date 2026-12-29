@@ -3,6 +3,9 @@ export class InputHandler {
     this.keys = new Set();
 
     this._onKeyDown = (e) => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
       this.keys.add(e.code);
     };
 
@@ -18,23 +21,15 @@ export class InputHandler {
     return this.keys.has(code);
   }
 
-  getAxis() {
+  getHorizontalAxis() {
     let x = 0;
-    let y = 0;
-
     if (this.isDown('ArrowLeft') || this.isDown('KeyA')) x -= 1;
     if (this.isDown('ArrowRight') || this.isDown('KeyD')) x += 1;
-    if (this.isDown('ArrowUp') || this.isDown('KeyW')) y -= 1;
-    if (this.isDown('ArrowDown') || this.isDown('KeyS')) y += 1;
+    return x;
+  }
 
-    // Normalize diagonal movement
-    if (x !== 0 && y !== 0) {
-      const inv = 1 / Math.SQRT2;
-      x *= inv;
-      y *= inv;
-    }
-
-    return { x, y };
+  isJumpPressed() {
+    return this.isDown('Space') || this.isDown('ArrowUp') || this.isDown('KeyW');
   }
 
   destroy() {
