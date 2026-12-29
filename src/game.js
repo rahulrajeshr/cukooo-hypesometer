@@ -10,10 +10,11 @@ import { CuckooWeight } from './weights.js';
 import { LEVEL_1 } from './levels.js';
 
 export class Game {
-  constructor(canvas, { onEscape } = {}) {
+  constructor(canvas, { onEscape, onVictory } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.onEscape = onEscape;
+    this.onVictory = onVictory;
 
     this.canvas.width = CONFIG.CANVAS_WIDTH;
     this.canvas.height = CONFIG.CANVAS_HEIGHT;
@@ -36,7 +37,10 @@ export class Game {
     this.chimeCooldown = 0;
     this.feedback = { text: '', color: '#f4e8c1', timer: 0 };
     this.level = LEVEL_1;
+    this.objectivesDone = false;
     this.levelComplete = false;
+    this.checkpoints = this.level.checkpoints.map((cp) => ({ ...cp }));
+    this.exit = { ...this.level.exit };
     this.pendulums = this.level.pendulums.map((cfg) => new Pendulum(cfg));
     this.weights = this.level.weights.map((cfg) => new CuckooWeight(cfg));
 
@@ -151,15 +155,45 @@ export class Game {
       }
     }
 
-    if (!this.levelComplete && this.hypsometer.isFullyCalibrated() && this.syncScore >= this.level.syncTarget) {
-      this.levelComplete = true;
+    if (!this.objectivesDone && this.hypsometer.isFullyCalibrated() && this.syncScore >= this.level.syncTarget) {
+      this.objectivesDone = true;
       this.sound.playSyncSuccess();
-      this.feedback = { text: 'LEVEL 1 COMPLETE!', color: '#f0c97d', timer: 4.0 };
+      this.feedback = { text: 'EXIT UNLOCKED! REACH THE TOP-LEFT DOOR', color: '#f0c97d', timer: 3.0 };
+    }
+
+    // Checkpoints activation
+    const px = this.player.x + this.player.width / 2;
+    const py = this.player.y + this.player.height;
+    for (const cp of this.checkpoints) {
+      if (!cp.reached && Math.abs(px - cp.x) < 26 && Math.abs(py - cp.y) < 30) {
+        cp.reached = true;
+        this.sound.playPendulumTick();
+        this.feedback = { text: 'CHECKPOINT SAVED!', color: '#38bdf8', timer: 1.2 };
+      }
+    }
+
+    // Exit door collision when objectives are complete
+    if (this.objectivesDone && !this.levelComplete) {
+      const ex = this.exit;
+      const hitExit =
+        this.player.x < ex.x + ex.width &&
+        this.player.x + this.player.width > ex.x &&
+        this.player.y < ex.y + ex.height &&
+        this.player.y + this.player.height > ex.y;
+      if (hitExit) {
+        this.levelComplete = true;
+        this.pause();
+        this.onVictory?.({
+          syncScore: this.syncScore,
+          deltaH: this.hypsometer.getElevationDifference(20),
+        });
+      }
     }
   }
 
   render() {
     this.attic.draw(this.ctx);
+    this._drawCheckpointsAndExit(this.ctx);
     this.barometer.draw(this.ctx);
     this.hypsometer.draw(this.ctx);
     for (const pendulum of this.pendulums) {
@@ -224,19 +258,46 @@ export class Game {
     );
   }
 
+  _drawCheckpointsAndExit(ctx) {
+    // Checkpoints
+    for (const cp of this.checkpoints) {
+      ctx.fillStyle = cp.reached ? '#22c55e' : '#8c6239';
+      ctx.fillRect(cp.x - 3, cp.y - 24, 6, 24);
+      ctx.beginPath();
+      ctx.arc(cp.x, cp.y - 28, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#f0c97d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // Attic Exit Door
+    const ex = this.exit;
+    ctx.fillStyle = this.objectivesDone ? '#14532d' : '#2a1e17';
+    ctx.fillRect(ex.x, ex.y, ex.width, ex.height);
+    ctx.strokeStyle = this.objectivesDone ? '#22c55e' : '#8c6239';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(ex.x, ex.y, ex.width, ex.height);
+
+    ctx.fillStyle = this.objectivesDone ? '#22c55e' : '#d4a359';
+    ctx.beginPath();
+    ctx.arc(ex.x + ex.width - 7, ex.y + ex.height / 2, 3, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   _drawLevelHUD(ctx) {
     const nodesDone = this.hypsometer.nodes.filter((n) => n.calibrated).length;
-    const text = this.levelComplete
-      ? `${this.level.name} — COMPLETE!`
+    const text = this.objectivesDone
+      ? `${this.level.name}  |  All Objectives Done — Reach the Exit Door!`
       : `${this.level.name}  |  Nodes: ${nodesDone}/2  •  Syncs: ${this.syncScore}/${this.level.syncTarget}`;
 
     ctx.fillStyle = 'rgba(22, 16, 12, 0.85)';
     ctx.fillRect(16, this.bounds.height - 42, this.bounds.width - 32, 28);
-    ctx.strokeStyle = this.levelComplete ? '#22c55e' : '#d4a359';
+    ctx.strokeStyle = this.objectivesDone ? '#22c55e' : '#d4a359';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(16, this.bounds.height - 42, this.bounds.width - 32, 28);
 
-    ctx.fillStyle = this.levelComplete ? '#22c55e' : '#f4e8c1';
+    ctx.fillStyle = this.objectivesDone ? '#22c55e' : '#f4e8c1';
     ctx.font = 'bold 12px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText(text, this.bounds.width / 2, this.bounds.height - 24);

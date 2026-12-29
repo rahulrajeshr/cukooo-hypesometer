@@ -13,6 +13,8 @@ export class MenuManager {
     this.mainMenu = document.getElementById('main-menu');
     this.settingsPanel = document.getElementById('settings-panel');
     this.instructionsPanel = document.getElementById('instructions-panel');
+    this.victoryPanel = document.getElementById('victory-panel');
+    this.victoryStats = document.getElementById('victory-stats');
 
     this.soundInput = document.getElementById('setting-sound');
     this.volumeInput = document.getElementById('setting-volume');
@@ -49,6 +51,15 @@ export class MenuManager {
       this.onPause?.();
     });
 
+    document.getElementById('btn-play-again').addEventListener('click', () => {
+      this.hideOverlay();
+      this.onPlay?.(true);
+    });
+
+    document.getElementById('btn-victory-menu').addEventListener('click', () => {
+      this.showMainMenu();
+    });
+
     const emitSettings = () => {
       this.settings = {
         soundEnabled: this.soundInput.checked,
@@ -69,7 +80,13 @@ export class MenuManager {
     this.mainMenu.classList.add('hidden');
     this.settingsPanel.classList.add('hidden');
     this.instructionsPanel.classList.add('hidden');
+    this.victoryPanel.classList.add('hidden');
     targetPanel.classList.remove('hidden');
+  }
+
+  showVictory(stats) {
+    this.victoryStats.textContent = `Chime Syncs: ${stats.syncScore}  •  Elevation Δh: ${stats.deltaH.toFixed(1)} m`;
+    this.showPanel(this.victoryPanel);
   }
 
   showMainMenu() {

@@ -6,6 +6,7 @@ const canvas = document.getElementById('game-canvas');
 let menu;
 const game = new Game(canvas, {
   onEscape: () => menu.showMainMenu(),
+  onVictory: (stats) => menu.showVictory(stats),
 });
 
 menu = new MenuManager({
