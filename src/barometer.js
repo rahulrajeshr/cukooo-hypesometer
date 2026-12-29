@@ -4,8 +4,13 @@ export class BarometerSystem {
     this.pressure = 15; // 0 to 100
     this.targetPressure = 15;
     this.safeLimit = 75;
+    this.targetMin = 45;
+    this.targetMax = 70;
+    this.time = 0;
     this.overloadTimer = 0;
     this.ventCooldown = 0;
+    this.ventMessage = '';
+    this.ventMessageTimer = 0;
 
     this.tubes = [
       { x: 325, y: groundY - 120, width: 22, height: 120, label: 'BARO-I' },
@@ -29,25 +34,49 @@ export class BarometerSystem {
     };
   }
 
-  update(dt, calibratedCount, player, input) {
+  update(dt, calibratedCount, player, input, challenge = {}) {
+    this.time += dt;
+    this.safeLimit = challenge.safeLimit ?? 75;
+    this.targetMin = challenge.targetMin ?? 45;
+    this.targetMax = challenge.targetMax ?? 70;
+    const baseRiseRate = challenge.riseRate ?? 0.45;
+    const surgeAmount = challenge.surgeAmount ?? 0;
+
     if (this.overloadTimer > 0) {
       this.overloadTimer = Math.max(0, this.overloadTimer - dt);
     }
     if (this.ventCooldown > 0) {
       this.ventCooldown = Math.max(0, this.ventCooldown - dt);
     }
+    if (this.ventMessageTimer > 0) {
+      this.ventMessageTimer = Math.max(0, this.ventMessageTimer - dt);
+    }
 
-    // Pressure rises with calibrated hypsometer nodes: 15% -> 55% -> 100% (critical!)
+    // Pressure rises with calibrated hypsometer nodes: 15% -> 57.5% -> 100% (critical!)
     this.targetPressure = 15 + calibratedCount * 42.5;
-    const riseRate = calibratedCount === 2 ? 0.45 : 2.5;
+    const riseRate = calibratedCount === 2 ? baseRiseRate : 2.5;
     this.pressure += (this.targetPressure - this.pressure) * Math.min(1, dt * riseRate);
 
-    // Manual relief valve near the center machine (x: 350..450)
+    // Periodic pressure surge on harder levels to demand accurate timing
+    if (calibratedCount === 2 && surgeAmount > 0) {
+      this.pressure += Math.sin(this.time * 3.2) * surgeAmount * dt;
+      this.pressure = Math.max(15, this.pressure);
+    }
+
+    // Manual relief valve near the center machine (x: 340..460)
     if (player && input && this.ventCooldown === 0 && this.pressure > 35) {
       const px = player.x + player.width / 2;
       const nearMachine = px >= 340 && px <= 460 && player.y + player.height >= this.groundY - 90;
       if (nearMachine && input.isInteractPressed()) {
-        this.pressure = Math.max(20, this.pressure - 35);
+        const inSweetSpot = this.pressure >= this.targetMin && this.pressure <= this.targetMax;
+        if (inSweetSpot) {
+          this.pressure = Math.max(20, this.pressure - 30);
+          this.ventMessage = 'PERFECT VENT!';
+        } else {
+          this.pressure = Math.max(20, this.pressure - 15);
+          this.ventMessage = 'MISTIMED VENT';
+        }
+        this.ventMessageTimer = 1.1;
         this.ventCooldown = 0.5;
       }
     }
@@ -157,11 +186,20 @@ export class BarometerSystem {
     ctx.arc(cx, cy, r - 6, startAngle, safeEndAngle);
     ctx.stroke();
 
-    // Critical Zone arc (75% - 100%)
+    // Critical Zone arc (safeLimit - 100%)
     ctx.strokeStyle = '#ef4444';
     ctx.lineWidth = 7;
     ctx.beginPath();
     ctx.arc(cx, cy, r - 6, safeEndAngle, endAngle);
+    ctx.stroke();
+
+    // Sweet-Spot timing band (gold)
+    const sweetStart = startAngle + totalSweep * (this.targetMin / 100);
+    const sweetEnd = startAngle + totalSweep * (this.targetMax / 100);
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 6, sweetStart, sweetEnd);
     ctx.stroke();
 
     // Gauge needle
@@ -186,9 +224,11 @@ export class BarometerSystem {
     const label =
       this.overloadTimer > 0
         ? 'SAFETY VENTED!'
-        : inCritical
-          ? `CRITICAL: ${Math.round(this.pressure)}% [E] Vent`
-          : `SAFE: ${Math.round(this.pressure)}%`;
+        : this.ventMessageTimer > 0
+          ? this.ventMessage
+          : inCritical
+            ? `CRITICAL: ${Math.round(this.pressure)}% [E] Vent`
+            : `SAFE: ${Math.round(this.pressure)}%`;
     ctx.fillText(label, cx + r + 14, cy + 4);
   }
 }

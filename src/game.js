@@ -7,6 +7,7 @@ import { Hypsometer } from './hypsometer.js';
 import { BarometerSystem } from './barometer.js';
 import { SoundEngine } from './audio.js';
 import { CuckooWeight } from './weights.js';
+import { MovingGear, MovingPlatform } from './obstacles.js';
 import { LEVELS } from './levels.js';
 
 export class Game {
@@ -67,6 +68,8 @@ export class Game {
     this.exit = { ...this.level.exit };
     this.pendulums = this.level.pendulums.map((cfg) => new Pendulum(cfg));
     this.weights = this.level.weights.map((cfg) => new CuckooWeight(cfg));
+    this.movingPlatforms = (this.level.movingPlatforms ?? []).map((cfg) => new MovingPlatform(cfg));
+    this.movingGears = (this.level.movingGears ?? []).map((cfg) => new MovingGear(cfg));
   }
 
   applySettings(settings) {
@@ -110,10 +113,20 @@ export class Game {
 
   update(dt) {
     this.attic.update(dt);
-    this.player.update(dt, this.input, this.bounds, this.attic.platforms);
+
+    for (const mp of this.movingPlatforms) {
+      mp.update(dt);
+      if (mp.isPlayerStanding(this.player)) {
+        this.player.x += mp.dx;
+        this.player.y += mp.dy;
+      }
+    }
+
+    const allPlatforms = [...this.attic.platforms, ...this.movingPlatforms];
+    this.player.update(dt, this.input, this.bounds, allPlatforms);
     this.hypsometer.update(dt, this.player, this.input);
     const calibratedCount = this.hypsometer.nodes.filter((n) => n.calibrated).length;
-    this.barometer.update(dt, calibratedCount, this.player, this.input);
+    this.barometer.update(dt, calibratedCount, this.player, this.input, this.level.pressure);
 
     for (const pendulum of this.pendulums) {
       const prevAngle = pendulum.angle;
@@ -137,6 +150,15 @@ export class Game {
       if (weight.checkCollision(this.player)) {
         const playerCenterX = this.player.x + this.player.width / 2;
         const knockback = playerCenterX >= weight.x ? 200 : -200;
+        this.player.hit(knockback);
+      }
+    }
+
+    for (const gear of this.movingGears) {
+      gear.update(dt);
+      if (gear.checkCollision(this.player)) {
+        const playerCenterX = this.player.x + this.player.width / 2;
+        const knockback = playerCenterX >= gear.x ? 220 : -220;
         this.player.hit(knockback);
       }
     }
@@ -203,6 +225,9 @@ export class Game {
 
   render() {
     this.attic.draw(this.ctx);
+    for (const mp of this.movingPlatforms) {
+      mp.draw(this.ctx);
+    }
     this._drawCheckpointsAndExit(this.ctx);
     this.barometer.draw(this.ctx);
     this.hypsometer.draw(this.ctx);
@@ -211,6 +236,9 @@ export class Game {
     }
     for (const weight of this.weights) {
       weight.draw(this.ctx);
+    }
+    for (const gear of this.movingGears) {
+      gear.draw(this.ctx);
     }
     this.player.draw(this.ctx);
     this._drawChimeHUD(this.ctx);
