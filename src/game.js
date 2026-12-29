@@ -5,6 +5,7 @@ import { AtticEnvironment } from './attic.js';
 import { Pendulum } from './pendulum.js';
 import { Hypsometer } from './hypsometer.js';
 import { BarometerSystem } from './barometer.js';
+import { SoundEngine } from './audio.js';
 
 export class Game {
   constructor(canvas, { onEscape } = {}) {
@@ -26,7 +27,12 @@ export class Game {
     this.attic = new AtticEnvironment(this.bounds.width, this.bounds.height, this.bounds.groundY);
     this.hypsometer = new Hypsometer(this.bounds.groundY);
     this.barometer = new BarometerSystem(this.bounds.groundY);
+    this.sound = new SoundEngine();
     this.player = new Player(this.bounds.width / 2, this.bounds.groundY);
+
+    this.syncScore = 0;
+    this.chimeCooldown = 0;
+    this.feedback = { text: '', color: '#f4e8c1', timer: 0 };
     this.pendulums = [
       new Pendulum({ pivotX: 240, pivotY: 22, length: 210, bobRadius: 18, maxAngle: 0.72, phase: 0 }),
       new Pendulum({ pivotX: 560, pivotY: 22, length: 240, bobRadius: 20, maxAngle: 0.65, phase: Math.PI / 2 }),
@@ -51,6 +57,7 @@ export class Game {
 
   applySettings(settings) {
     this.settings = { ...settings };
+    this.sound.applySettings(this.settings);
   }
 
   start() {
@@ -95,12 +102,41 @@ export class Game {
     this.barometer.update(dt, calibratedCount, this.player, this.input);
 
     for (const pendulum of this.pendulums) {
+      const prevAngle = pendulum.angle;
       pendulum.update(dt);
+
+      // Play pendulum chime when crossing center
+      if ((prevAngle < 0 && pendulum.angle >= 0) || (prevAngle > 0 && pendulum.angle <= 0)) {
+        this.sound.playPendulumTick();
+      }
+
       if (pendulum.checkCollision(this.player)) {
         const bob = pendulum.getBobPosition();
         const playerCenterX = this.player.x + this.player.width / 2;
         const knockback = playerCenterX >= bob.x ? 220 : -220;
         this.player.hit(knockback);
+      }
+    }
+
+    // Chime synchronization check ([C] key)
+    if (this.chimeCooldown > 0) {
+      this.chimeCooldown = Math.max(0, this.chimeCooldown - dt);
+    }
+    if (this.feedback.timer > 0) {
+      this.feedback.timer = Math.max(0, this.feedback.timer - dt);
+    }
+
+    if (this.input.isChimePressed() && this.chimeCooldown === 0) {
+      this.chimeCooldown = 0.4;
+      const inSync = this.pendulums.some((p) => Math.abs(p.angle) < 0.22);
+      if (inSync) {
+        this.syncScore += 1;
+        this.sound.playSyncSuccess();
+        this.feedback = { text: 'CHIME SYNCHRONIZED! +1', color: '#22c55e', timer: 1.4 };
+      } else {
+        this.syncScore = Math.max(0, this.syncScore - 1);
+        this.sound.playSyncFail();
+        this.feedback = { text: 'OUT OF SYNC!', color: '#ef4444', timer: 1.2 };
       }
     }
   }
@@ -113,5 +149,26 @@ export class Game {
       pendulum.draw(this.ctx);
     }
     this.player.draw(this.ctx);
+    this._drawChimeHUD(this.ctx);
+  }
+
+  _drawChimeHUD(ctx) {
+    ctx.fillStyle = 'rgba(22, 16, 12, 0.85)';
+    ctx.fillRect(this.bounds.width - 205, 48, 190, 34);
+    ctx.strokeStyle = '#d4a359';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(this.bounds.width - 205, 48, 190, 34);
+
+    ctx.fillStyle = '#f4e8c1';
+    ctx.font = 'bold 12px Georgia, serif';
+    ctx.textAlign = 'right';
+    ctx.fillText(`Syncs: ${this.syncScore}  |  [C] Chime`, this.bounds.width - 24, 70);
+
+    if (this.feedback.timer > 0) {
+      ctx.fillStyle = this.feedback.color;
+      ctx.font = 'bold 18px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(this.feedback.text, this.bounds.width / 2, 96);
+    }
   }
 }

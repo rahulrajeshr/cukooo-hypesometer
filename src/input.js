@@ -36,6 +36,10 @@ export class InputHandler {
     return this.isDown('KeyE') || this.isDown('Enter');
   }
 
+  isChimePressed() {
+    return this.isDown('KeyC');
+  }
+
   destroy() {
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);
