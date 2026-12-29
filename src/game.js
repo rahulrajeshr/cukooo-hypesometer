@@ -6,6 +6,7 @@ import { Pendulum } from './pendulum.js';
 import { Hypsometer } from './hypsometer.js';
 import { BarometerSystem } from './barometer.js';
 import { SoundEngine } from './audio.js';
+import { CuckooWeight } from './weights.js';
 
 export class Game {
   constructor(canvas, { onEscape } = {}) {
@@ -36,6 +37,10 @@ export class Game {
     this.pendulums = [
       new Pendulum({ pivotX: 240, pivotY: 22, length: 210, bobRadius: 18, maxAngle: 0.72, phase: 0 }),
       new Pendulum({ pivotX: 560, pivotY: 22, length: 240, bobRadius: 20, maxAngle: 0.65, phase: Math.PI / 2 }),
+    ];
+    this.weights = [
+      new CuckooWeight({ x: 110, minY: 160, maxY: this.bounds.groundY - 60, speed: 1.5, phase: 0 }),
+      new CuckooWeight({ x: 690, minY: 160, maxY: this.bounds.groundY - 60, speed: 1.5, phase: Math.PI }),
     ];
 
     this.lastTime = 0;
@@ -118,6 +123,15 @@ export class Game {
       }
     }
 
+    for (const weight of this.weights) {
+      weight.update(dt);
+      if (weight.checkCollision(this.player)) {
+        const playerCenterX = this.player.x + this.player.width / 2;
+        const knockback = playerCenterX >= weight.x ? 200 : -200;
+        this.player.hit(knockback);
+      }
+    }
+
     // Chime synchronization check ([C] key)
     if (this.chimeCooldown > 0) {
       this.chimeCooldown = Math.max(0, this.chimeCooldown - dt);
@@ -147,6 +161,9 @@ export class Game {
     this.hypsometer.draw(this.ctx);
     for (const pendulum of this.pendulums) {
       pendulum.draw(this.ctx);
+    }
+    for (const weight of this.weights) {
+      weight.draw(this.ctx);
     }
     this.player.draw(this.ctx);
     this._drawChimeHUD(this.ctx);
