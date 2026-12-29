@@ -11,6 +11,7 @@ import { MovingGear, MovingPlatform } from './obstacles.js';
 import { PuzzleSystem } from './puzzles.js';
 import { MasterClockGuardian } from './boss.js';
 import { ParticleSystem } from './effects.js';
+import { ProgressStorage } from './storage.js';
 import { LEVELS } from './levels.js';
 
 export class Game {
@@ -37,6 +38,7 @@ export class Game {
     this.barometer = new BarometerSystem(this.bounds.groundY);
     this.sound = new SoundEngine();
     this.particles = new ParticleSystem(this.bounds.width, this.bounds.height);
+    this.progress = ProgressStorage.load();
     this.shakeTimer = 0;
     this.fadeAlpha = 0;
     this.levelIndex = 0;
@@ -294,9 +296,14 @@ export class Game {
       if (hitExit) {
         this.levelComplete = true;
         this.pause();
+        const nodesDone = this.hypsometer.nodes.filter((n) => n.calibrated).length;
+        const score = this.syncScore * 100 + nodesDone * 250 + (this.boss.defeated && this.boss.active ? 500 : 0);
+        this.progress = ProgressStorage.recordLevelComplete(this.level.id, score, LEVELS.length);
         this.onVictory?.({
           syncScore: this.syncScore,
           deltaH: this.hypsometer.getElevationDifference(20),
+          score,
+          bestScore: this.progress.highScores[this.level.id] ?? score,
           hasNextLevel: this.levelIndex + 1 < LEVELS.length,
         });
       }
@@ -441,18 +448,33 @@ export class Game {
 
   _drawLevelHUD(ctx) {
     const nodesDone = this.hypsometer.nodes.filter((n) => n.calibrated).length;
-    const text = this.objectivesDone
-      ? `${this.level.name}  |  All Objectives Done — Reach the Exit Door!`
-      : `${this.level.name}  |  Nodes: ${nodesDone}/2  •  Syncs: ${this.syncScore}/${this.level.syncTarget}`;
+    const score = this.syncScore * 100 + nodesDone * 250 + (this.boss.defeated && this.boss.active ? 500 : 0);
+    const pressure = Math.round(this.barometer.pressure);
+    const parts = [
+      `Score: ${score}`,
+      `Pressure: ${pressure}%`,
+      `Nodes: ${nodesDone}/2`,
+      `Syncs: ${this.syncScore}/${this.level.syncTarget}`,
+    ];
+    if (this.puzzle.active) {
+      parts.push(`Puzzle: ${this.puzzle.solved ? 'OK' : `${this.puzzle.progress}/${this.puzzle.sequence.length}`}`);
+    }
+    if (this.boss.active) {
+      parts.push(`Boss: ${this.boss.defeated ? 'DOWN' : `${this.boss.seals.length - this.boss.nextSealIndex} seals`}`);
+    }
 
-    ctx.fillStyle = 'rgba(22, 16, 12, 0.85)';
+    const text = this.objectivesDone
+      ? `${this.level.name}  |  Score: ${score}  •  Reach the Exit Door!`
+      : `${this.level.name}  |  ${parts.join('  •  ')}`;
+
+    ctx.fillStyle = 'rgba(22, 16, 12, 0.88)';
     ctx.fillRect(16, this.bounds.height - 42, this.bounds.width - 32, 28);
     ctx.strokeStyle = this.objectivesDone ? '#22c55e' : '#d4a359';
     ctx.lineWidth = 1.5;
     ctx.strokeRect(16, this.bounds.height - 42, this.bounds.width - 32, 28);
 
     ctx.fillStyle = this.objectivesDone ? '#22c55e' : '#f4e8c1';
-    ctx.font = 'bold 12px Georgia, serif';
+    ctx.font = 'bold 11.5px Georgia, serif';
     ctx.textAlign = 'center';
     ctx.fillText(text, this.bounds.width / 2, this.bounds.height - 24);
   }

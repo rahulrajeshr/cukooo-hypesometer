@@ -54,6 +54,10 @@ export class MenuManager {
       this.showMainMenu();
     });
 
+    document.getElementById('btn-hud-restart').addEventListener('click', () => {
+      this.onRestart?.();
+    });
+
     document.getElementById('btn-pause').addEventListener('click', () => {
       this.showMainMenu();
       this.onPause?.();
@@ -117,7 +121,8 @@ export class MenuManager {
   }
 
   showVictory(stats) {
-    this.victoryStats.textContent = `Chime Syncs: ${stats.syncScore}  •  Elevation Δh: ${stats.deltaH.toFixed(1)} m`;
+    const scorePart = stats.score !== undefined ? `  •  Score: ${stats.score} (Best: ${stats.bestScore ?? stats.score})` : '';
+    this.victoryStats.textContent = `Chime Syncs: ${stats.syncScore}  •  Elevation Δh: ${stats.deltaH.toFixed(1)} m${scorePart}`;
     this.nextLevelBtn.classList.toggle('hidden', !stats.hasNextLevel);
     this.showPanel(this.victoryPanel);
   }
