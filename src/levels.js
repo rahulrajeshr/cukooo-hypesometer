@@ -2,6 +2,7 @@ export const LEVEL_1 = {
   id: 1,
   name: "Level 1: Apprentice's First Winding",
   syncTarget: 2,
+  syncWindow: 0.28,
   pendulums: [
     { pivotX: 400, pivotY: 22, length: 190, bobRadius: 16, maxAngle: 0.45, phase: 0, gravity: 650 },
   ],
@@ -15,3 +16,26 @@ export const LEVEL_1 = {
   exit: { x: 85, y: 536 - 340 - 48, width: 34, height: 48 },
   hint: 'Calibrate Nodes A & B [E] and Sync 2 Chimes [C]',
 };
+
+export const LEVEL_2 = {
+  id: 2,
+  name: "Level 2: Grandmaster's Pendulum",
+  syncTarget: 4,
+  syncWindow: 0.18,
+  pendulums: [
+    { pivotX: 240, pivotY: 22, length: 210, bobRadius: 18, maxAngle: 0.72, phase: 0, gravity: 950 },
+    { pivotX: 560, pivotY: 22, length: 235, bobRadius: 20, maxAngle: 0.68, phase: Math.PI / 2, gravity: 950 },
+  ],
+  weights: [
+    { x: 110, minY: 150, maxY: 470, speed: 1.75, phase: 0 },
+    { x: 690, minY: 150, maxY: 470, speed: 1.75, phase: Math.PI },
+  ],
+  checkpoints: [
+    { x: 180, y: 536 - 215, reached: false },
+    { x: 395, y: 536 - 290, reached: false },
+  ],
+  exit: { x: 85, y: 536 - 340 - 48, width: 34, height: 48 },
+  hint: 'Calibrate Nodes A & B [E] and Sync 4 Tight Chimes [C]',
+};
+
+export const LEVELS = [LEVEL_1, LEVEL_2];

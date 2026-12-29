@@ -7,7 +7,7 @@ import { Hypsometer } from './hypsometer.js';
 import { BarometerSystem } from './barometer.js';
 import { SoundEngine } from './audio.js';
 import { CuckooWeight } from './weights.js';
-import { LEVEL_1 } from './levels.js';
+import { LEVELS } from './levels.js';
 
 export class Game {
   constructor(canvas, { onEscape, onVictory } = {}) {
@@ -31,18 +31,8 @@ export class Game {
     this.hypsometer = new Hypsometer(this.bounds.groundY);
     this.barometer = new BarometerSystem(this.bounds.groundY);
     this.sound = new SoundEngine();
-    this.player = new Player(this.bounds.width / 2, this.bounds.groundY);
-
-    this.syncScore = 0;
-    this.chimeCooldown = 0;
-    this.feedback = { text: '', color: '#f4e8c1', timer: 0 };
-    this.level = LEVEL_1;
-    this.objectivesDone = false;
-    this.levelComplete = false;
-    this.checkpoints = this.level.checkpoints.map((cp) => ({ ...cp }));
-    this.exit = { ...this.level.exit };
-    this.pendulums = this.level.pendulums.map((cfg) => new Pendulum(cfg));
-    this.weights = this.level.weights.map((cfg) => new CuckooWeight(cfg));
+    this.levelIndex = 0;
+    this.loadLevel(0);
 
     this.lastTime = 0;
     this.rafId = null;
@@ -59,6 +49,24 @@ export class Game {
 
     // Draw initial backdrop
     this.render();
+  }
+
+  loadLevel(index) {
+    this.levelIndex = index % LEVELS.length;
+    this.level = LEVELS[this.levelIndex];
+    this.player = new Player(this.bounds.width / 2, this.bounds.groundY);
+    this.hypsometer = new Hypsometer(this.bounds.groundY);
+    this.barometer = new BarometerSystem(this.bounds.groundY);
+
+    this.syncScore = 0;
+    this.chimeCooldown = 0;
+    this.feedback = { text: this.level.name, color: '#f0c97d', timer: 2.0 };
+    this.objectivesDone = false;
+    this.levelComplete = false;
+    this.checkpoints = this.level.checkpoints.map((cp) => ({ ...cp }));
+    this.exit = { ...this.level.exit };
+    this.pendulums = this.level.pendulums.map((cfg) => new Pendulum(cfg));
+    this.weights = this.level.weights.map((cfg) => new CuckooWeight(cfg));
   }
 
   applySettings(settings) {
@@ -143,7 +151,8 @@ export class Game {
 
     if (this.input.isChimePressed() && this.chimeCooldown === 0) {
       this.chimeCooldown = 0.4;
-      const inSync = this.pendulums.some((p) => Math.abs(p.angle) < 0.28);
+      const syncWindow = this.level.syncWindow ?? 0.28;
+      const inSync = this.pendulums.some((p) => Math.abs(p.angle) < syncWindow);
       if (inSync) {
         this.syncScore += 1;
         this.sound.playSyncSuccess();
@@ -186,6 +195,7 @@ export class Game {
         this.onVictory?.({
           syncScore: this.syncScore,
           deltaH: this.hypsometer.getElevationDifference(20),
+          hasNextLevel: this.levelIndex + 1 < LEVELS.length,
         });
       }
     }

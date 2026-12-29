@@ -1,8 +1,9 @@
 import { CONFIG } from './config.js';
 
 export class MenuManager {
-  constructor({ onPlay, onPause, onSettingsChange }) {
+  constructor({ onPlay, onNextLevel, onPause, onSettingsChange }) {
     this.onPlay = onPlay;
+    this.onNextLevel = onNextLevel;
     this.onPause = onPause;
     this.onSettingsChange = onSettingsChange;
 
@@ -15,6 +16,7 @@ export class MenuManager {
     this.instructionsPanel = document.getElementById('instructions-panel');
     this.victoryPanel = document.getElementById('victory-panel');
     this.victoryStats = document.getElementById('victory-stats');
+    this.nextLevelBtn = document.getElementById('btn-next-level');
 
     this.soundInput = document.getElementById('setting-sound');
     this.volumeInput = document.getElementById('setting-volume');
@@ -49,6 +51,11 @@ export class MenuManager {
     document.getElementById('btn-pause').addEventListener('click', () => {
       this.showMainMenu();
       this.onPause?.();
+    });
+
+    this.nextLevelBtn.addEventListener('click', () => {
+      this.hideOverlay();
+      this.onNextLevel?.();
     });
 
     document.getElementById('btn-play-again').addEventListener('click', () => {
@@ -86,6 +93,7 @@ export class MenuManager {
 
   showVictory(stats) {
     this.victoryStats.textContent = `Chime Syncs: ${stats.syncScore}  •  Elevation Δh: ${stats.deltaH.toFixed(1)} m`;
+    this.nextLevelBtn.classList.toggle('hidden', !stats.hasNextLevel);
     this.showPanel(this.victoryPanel);
   }
 

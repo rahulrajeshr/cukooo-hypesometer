@@ -10,7 +10,14 @@ const game = new Game(canvas, {
 });
 
 menu = new MenuManager({
-  onPlay: () => game.start(),
+  onPlay: (restart = false) => {
+    if (restart) game.loadLevel(game.levelIndex);
+    game.start();
+  },
+  onNextLevel: () => {
+    game.loadLevel(game.levelIndex + 1);
+    game.start();
+  },
   onPause: () => game.pause(),
   onSettingsChange: (settings) => game.applySettings(settings),
 });
