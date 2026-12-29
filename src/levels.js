@@ -42,6 +42,14 @@ export const LEVEL_2 = {
   movingGears: [
     { startX: 220, startY: 536 - 255, endX: 560, endY: 536 - 255, radius: 20, teeth: 10, speed: 1.3, spinSpeed: 3.5 },
   ],
+  puzzle: {
+    sequence: ['1', '2'],
+    switches: [
+      { id: '1', x: 630, y: 536 - 85 - 16 },
+      { id: '2', x: 600, y: 536 - 215 - 16 },
+    ],
+    lockedDoor: { x: 132, y: 536 - 340 - 52, width: 16, height: 52 },
+  },
   checkpoints: [
     { x: 180, y: 536 - 215, reached: false },
     { x: 395, y: 536 - 290, reached: false },

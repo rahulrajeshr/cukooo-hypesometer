@@ -40,6 +40,10 @@ export class InputHandler {
     return this.isDown('KeyC');
   }
 
+  isRespawnPressed() {
+    return this.isDown('KeyR');
+  }
+
   destroy() {
     window.removeEventListener('keydown', this._onKeyDown);
     window.removeEventListener('keyup', this._onKeyUp);

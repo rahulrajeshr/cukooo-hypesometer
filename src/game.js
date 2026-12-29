@@ -8,6 +8,7 @@ import { BarometerSystem } from './barometer.js';
 import { SoundEngine } from './audio.js';
 import { CuckooWeight } from './weights.js';
 import { MovingGear, MovingPlatform } from './obstacles.js';
+import { PuzzleSystem } from './puzzles.js';
 import { LEVELS } from './levels.js';
 
 export class Game {
@@ -65,16 +66,31 @@ export class Game {
     this.objectivesDone = false;
     this.levelComplete = false;
     this.checkpoints = this.level.checkpoints.map((cp) => ({ ...cp }));
+    this.spawnPoint = {
+      x: this.bounds.width / 2 - this.player.width / 2,
+      y: this.bounds.groundY - this.player.height,
+    };
     this.exit = { ...this.level.exit };
     this.pendulums = this.level.pendulums.map((cfg) => new Pendulum(cfg));
     this.weights = this.level.weights.map((cfg) => new CuckooWeight(cfg));
     this.movingPlatforms = (this.level.movingPlatforms ?? []).map((cfg) => new MovingPlatform(cfg));
     this.movingGears = (this.level.movingGears ?? []).map((cfg) => new MovingGear(cfg));
+    this.puzzle = new PuzzleSystem(this.level.puzzle);
   }
 
   applySettings(settings) {
     this.settings = { ...settings };
     this.sound.applySettings(this.settings);
+  }
+
+  recoverAtCheckpoint() {
+    this.player.x = this.spawnPoint.x;
+    this.player.y = this.spawnPoint.y;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.onGround = true;
+    this.player.invulnTimer = 0.6;
+    this.feedback = { text: 'RECOVERED AT CHECKPOINT', color: '#38bdf8', timer: 1.1 };
   }
 
   start() {
@@ -124,6 +140,7 @@ export class Game {
 
     const allPlatforms = [...this.attic.platforms, ...this.movingPlatforms];
     this.player.update(dt, this.input, this.bounds, allPlatforms);
+    this.puzzle.update(dt, this.player, this.input, this.sound);
     this.hypsometer.update(dt, this.player, this.input);
     const calibratedCount = this.hypsometer.nodes.filter((n) => n.calibrated).length;
     this.barometer.update(dt, calibratedCount, this.player, this.input, this.level.pressure);
@@ -192,15 +209,24 @@ export class Game {
       this.feedback = { text: 'EXIT UNLOCKED! REACH THE TOP-LEFT DOOR', color: '#f0c97d', timer: 3.0 };
     }
 
-    // Checkpoints activation
+    // Checkpoints activation (save player position)
     const px = this.player.x + this.player.width / 2;
     const py = this.player.y + this.player.height;
     for (const cp of this.checkpoints) {
       if (!cp.reached && Math.abs(px - cp.x) < 26 && Math.abs(py - cp.y) < 30) {
         cp.reached = true;
+        this.spawnPoint = {
+          x: cp.x - this.player.width / 2,
+          y: cp.y - this.player.height,
+        };
         this.sound.playPendulumTick();
-        this.feedback = { text: 'CHECKPOINT SAVED!', color: '#38bdf8', timer: 1.2 };
+        this.feedback = { text: 'CHECKPOINT SAVED! ([R] Recover)', color: '#38bdf8', timer: 1.6 };
       }
+    }
+
+    // Manual checkpoint recovery ([R] key)
+    if (this.input.isRespawnPressed()) {
+      this.recoverAtCheckpoint();
     }
 
     // Exit door collision when objectives are complete
@@ -229,6 +255,7 @@ export class Game {
       mp.draw(this.ctx);
     }
     this._drawCheckpointsAndExit(this.ctx);
+    this.puzzle.draw(this.ctx);
     this.barometer.draw(this.ctx);
     this.hypsometer.draw(this.ctx);
     for (const pendulum of this.pendulums) {
