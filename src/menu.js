@@ -24,6 +24,8 @@ export class MenuManager {
 
     this.soundInput = document.getElementById('setting-sound');
     this.volumeInput = document.getElementById('setting-volume');
+    this.musicVolumeInput = document.getElementById('setting-music-volume');
+    this.sfxVolumeInput = document.getElementById('setting-sfx-volume');
     this.difficultyInput = document.getElementById('setting-difficulty');
 
     this._bindEvents();
@@ -89,6 +91,8 @@ export class MenuManager {
       this.settings = {
         soundEnabled: this.soundInput.checked,
         volume: Number(this.volumeInput.value),
+        musicVolume: Number(this.musicVolumeInput.value),
+        sfxVolume: Number(this.sfxVolumeInput.value),
         difficulty: this.difficultyInput.value,
       };
       this.onSettingsChange?.(this.settings);
@@ -96,6 +100,8 @@ export class MenuManager {
 
     this.soundInput.addEventListener('change', emitSettings);
     this.volumeInput.addEventListener('input', emitSettings);
+    this.musicVolumeInput.addEventListener('input', emitSettings);
+    this.sfxVolumeInput.addEventListener('input', emitSettings);
     this.difficultyInput.addEventListener('change', emitSettings);
   }
 

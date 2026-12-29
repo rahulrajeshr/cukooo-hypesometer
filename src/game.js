@@ -114,12 +114,14 @@ export class Game {
   start() {
     if (this.running) return;
     this.running = true;
+    this.sound.startMusic();
     this.lastTime = performance.now();
     this.rafId = requestAnimationFrame(this._loop);
   }
 
   pause() {
     this.running = false;
+    this.sound.stopMusic();
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -176,7 +178,10 @@ export class Game {
         const bob = pendulum.getBobPosition();
         const playerCenterX = this.player.x + this.player.width / 2;
         const knockback = playerCenterX >= bob.x ? 220 : -220;
-        if (this.player.hit(knockback)) this._onPlayerDamaged();
+        if (this.player.hit(knockback)) {
+      this.sound.playGearClank();
+      this._onPlayerDamaged();
+    }
       }
     }
 
@@ -185,7 +190,10 @@ export class Game {
       if (weight.checkCollision(this.player)) {
         const playerCenterX = this.player.x + this.player.width / 2;
         const knockback = playerCenterX >= weight.x ? 200 : -200;
-        if (this.player.hit(knockback)) this._onPlayerDamaged();
+        if (this.player.hit(knockback)) {
+      this.sound.playGearClank();
+      this._onPlayerDamaged();
+    }
       }
     }
 
@@ -194,7 +202,10 @@ export class Game {
       if (gear.checkCollision(this.player)) {
         const playerCenterX = this.player.x + this.player.width / 2;
         const knockback = playerCenterX >= gear.x ? 220 : -220;
-        if (this.player.hit(knockback)) this._onPlayerDamaged();
+        if (this.player.hit(knockback)) {
+      this.sound.playGearClank();
+      this._onPlayerDamaged();
+    }
       }
     }
 
@@ -203,7 +214,10 @@ export class Game {
     if (bossHitX !== null) {
       const playerCenterX = this.player.x + this.player.width / 2;
       const knockback = playerCenterX >= bossHitX ? 240 : -240;
-      if (this.player.hit(knockback)) this._onPlayerDamaged();
+      if (this.player.hit(knockback)) {
+      this.sound.playGearClank();
+      this._onPlayerDamaged();
+    }
     }
 
     // Chime synchronization check ([C] key)

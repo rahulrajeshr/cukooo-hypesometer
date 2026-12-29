@@ -17,6 +17,8 @@ export const CONFIG = {
   DEFAULT_SETTINGS: {
     soundEnabled: true,
     volume: 80,
+    musicVolume: 50,
+    sfxVolume: 85,
     difficulty: 'normal',
   },
 };
