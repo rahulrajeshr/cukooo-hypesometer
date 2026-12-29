@@ -92,7 +92,7 @@ export class Game {
     this.player.update(dt, this.input, this.bounds, this.attic.platforms);
     this.hypsometer.update(dt, this.player, this.input);
     const calibratedCount = this.hypsometer.nodes.filter((n) => n.calibrated).length;
-    this.barometer.update(dt, calibratedCount, this.player);
+    this.barometer.update(dt, calibratedCount, this.player, this.input);
 
     for (const pendulum of this.pendulums) {
       pendulum.update(dt);

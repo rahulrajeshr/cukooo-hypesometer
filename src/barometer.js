@@ -3,6 +3,9 @@ export class BarometerSystem {
     this.groundY = groundY;
     this.pressure = 15; // 0 to 100
     this.targetPressure = 15;
+    this.safeLimit = 75;
+    this.overloadTimer = 0;
+    this.ventCooldown = 0;
 
     this.tubes = [
       { x: 325, y: groundY - 120, width: 22, height: 120, label: 'BARO-I' },
@@ -26,10 +29,34 @@ export class BarometerSystem {
     };
   }
 
-  update(dt, calibratedCount, player) {
-    // Pressure rises with calibrated hypsometer nodes: 15% -> 55% -> 95%
-    this.targetPressure = 15 + calibratedCount * 40;
-    this.pressure += (this.targetPressure - this.pressure) * Math.min(1, dt * 2.5);
+  update(dt, calibratedCount, player, input) {
+    if (this.overloadTimer > 0) {
+      this.overloadTimer = Math.max(0, this.overloadTimer - dt);
+    }
+    if (this.ventCooldown > 0) {
+      this.ventCooldown = Math.max(0, this.ventCooldown - dt);
+    }
+
+    // Pressure rises with calibrated hypsometer nodes: 15% -> 55% -> 100% (critical!)
+    this.targetPressure = 15 + calibratedCount * 42.5;
+    const riseRate = calibratedCount === 2 ? 0.45 : 2.5;
+    this.pressure += (this.targetPressure - this.pressure) * Math.min(1, dt * riseRate);
+
+    // Manual relief valve near the center machine (x: 350..450)
+    if (player && input && this.ventCooldown === 0 && this.pressure > 35) {
+      const px = player.x + player.width / 2;
+      const nearMachine = px >= 340 && px <= 460 && player.y + player.height >= this.groundY - 90;
+      if (nearMachine && input.isInteractPressed()) {
+        this.pressure = Math.max(20, this.pressure - 35);
+        this.ventCooldown = 0.5;
+      }
+    }
+
+    // Prevent pressure overload at 100% with emergency safety blow-off
+    if (this.pressure >= 99.5) {
+      this.pressure = 40;
+      this.overloadTimer = 1.2;
+    }
 
     const boilRate = 0.5 + (this.pressure / 100) * 2.2;
     const liquidHeight = (this.pressure / 100) * (this.tubes[0].height - 12);
@@ -105,27 +132,63 @@ export class BarometerSystem {
   }
 
   _drawPressureIndicator(ctx) {
-    const x = 16;
-    const y = 16;
-    const w = 180;
-    const h = 42;
+    // Analog Circular Pressure Gauge (top-left)
+    const cx = 56;
+    const cy = 56;
+    const r = 38;
+    const startAngle = Math.PI * 0.75; // 135 deg
+    const totalSweep = Math.PI * 1.5; // 270 deg
+    const safeEndAngle = startAngle + totalSweep * (this.safeLimit / 100);
+    const endAngle = startAngle + totalSweep;
 
-    ctx.fillStyle = 'rgba(22, 16, 12, 0.85)';
-    ctx.fillRect(x, y, w, h);
+    // Gauge housing
+    ctx.fillStyle = 'rgba(22, 16, 12, 0.9)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+    ctx.fill();
     ctx.strokeStyle = '#d4a359';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, w, h);
+    ctx.lineWidth = 3;
+    ctx.stroke();
 
-    const status = this.pressure >= 80 ? 'PEAK BOIL' : this.pressure >= 50 ? 'BOILING' : 'CALM';
-    ctx.fillStyle = '#f4e8c1';
+    // Safe Zone arc (0% - 75%)
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 6, startAngle, safeEndAngle);
+    ctx.stroke();
+
+    // Critical Zone arc (75% - 100%)
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 6, safeEndAngle, endAngle);
+    ctx.stroke();
+
+    // Gauge needle
+    const needleAngle = startAngle + totalSweep * (this.pressure / 100);
+    ctx.strokeStyle = '#f4e8c1';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(cx + Math.cos(needleAngle) * (r - 10), cy + Math.sin(needleAngle) * (r - 10));
+    ctx.stroke();
+
+    ctx.fillStyle = '#d4a359';
+    ctx.beginPath();
+    ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Zone status label
+    const inCritical = this.pressure >= this.safeLimit;
+    ctx.fillStyle = this.overloadTimer > 0 ? '#38bdf8' : inCritical ? '#ef4444' : '#22c55e';
     ctx.font = 'bold 11px Georgia, serif';
     ctx.textAlign = 'left';
-    ctx.fillText(`PRESSURE: ${Math.round(this.pressure)}% (${status})`, x + 10, y + 16);
-
-    // Pressure bar
-    ctx.fillStyle = '#16100c';
-    ctx.fillRect(x + 10, y + 24, w - 20, 10);
-    ctx.fillStyle = this.pressure >= 80 ? '#ef4444' : this.pressure >= 50 ? '#f59e0b' : '#38bdf8';
-    ctx.fillRect(x + 10, y + 24, ((w - 20) * this.pressure) / 100, 10);
+    const label =
+      this.overloadTimer > 0
+        ? 'SAFETY VENTED!'
+        : inCritical
+          ? `CRITICAL: ${Math.round(this.pressure)}% [E] Vent`
+          : `SAFE: ${Math.round(this.pressure)}%`;
+    ctx.fillText(label, cx + r + 14, cy + 4);
   }
 }
